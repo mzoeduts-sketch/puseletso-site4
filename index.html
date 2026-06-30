@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>From MZO 💗</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Poppins',sans-serif;background:linear-gradient(135deg,#ff8fb1,#ffd6e7);min-height:100vh;overflow-x:hidden;overflow-y:auto}
+
+/* Loading */
+#loading{position:fixed;inset:0;background:#ff2d77;display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:999;text-align:center;padding:20px}
+#loading h1{font-family:'Pacifico',cursive;color:#fff;font-size:30px;margin-bottom:8px}
+#loading p{color:rgba(255,255,255,.85);font-size:14px}
+.dot{animation:blink 1.4s infinite}.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:0}40%{opacity:1}}
+
+/* App */
+#app{display:none;min-height:100vh;padding:24px 10px}
+.card{width:100%;max-width:520px;background:#fff;border-radius:25px;padding:24px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.18);margin:0 auto}
+.kitty{font-size:64px;animation:bounce 2s infinite;display:block;margin-bottom:8px}
+@keyframes bounce{50%{transform:translateY(-10px)}}
+.card h2{font-family:'Pacifico',cursive;color:#ff2d77;font-size:24px;margin-bottom:10px;font-weight:400}
+.card p{font-size:15px;color:#555;line-height:1.6;margin-bottom:10px}
+
+/* Buttons */
+.btn{padding:12px 22px;border:none;border-radius:25px;margin:6px;cursor:pointer;font-family:'Poppins',sans-serif;font-weight:600;font-size:14px;transition:transform .15s;touch-action:manipulation}
+.btn:active{transform:scale(.95)}
+.btn-pink{background:#ff4d88;color:#fff;box-shadow:0 4px 14px rgba(255,77,136,.35)}
+.btn-light{background:#ffe3ec;color:#ff2d77;box-shadow:0 4px 12px rgba(255,77,136,.15)}
+
+/* Tasks */
+.task{background:#fff5f8;border:1.5px solid #ffd6e7;border-radius:14px;padding:14px 16px;margin:10px 0;text-align:left;transition:opacity .3s}
+.task-header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.task-header p{margin:0;font-size:14px;color:#444;flex:1;line-height:1.5}
+.done-btn{background:#ff4d88;color:#fff;border:none;border-radius:20px;padding:7px 14px;cursor:pointer;font-family:'Poppins',sans-serif;font-weight:600;font-size:12px;white-space:nowrap;touch-action:manipulation;flex-shrink:0;transition:background .2s}
+.done-btn.done{background:#4caf50;pointer-events:none}
+.task textarea{width:100%;border:1.5px solid #ffd6e7;border-radius:10px;padding:8px 12px;font-family:'Poppins',sans-serif;font-size:13px;margin-top:10px;resize:none;outline:none;color:#444;display:block}
+.task-locked{opacity:.4;pointer-events:none}
+
+/* Memory */
+.mem-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0;touch-action:manipulation}
+.mem-card{aspect-ratio:1;background:#ff4d88;border-radius:12px;font-size:26px;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;touch-action:manipulation;transition:background .2s,border .2s}
+.mem-card.face-down span{visibility:hidden}
+.mem-card.flipped{background:#fff5f8;border:2px solid #ffd6e7}
+.mem-card.matched{background:#ffe3ec;border:2px solid #ff4d88;pointer-events:none}
+
+/* Hearts game */
+#heartsArea{position:relative;height:260px;background:linear-gradient(160deg,#ffd6e7,#ffb6d9 60%,#ff9ecb);border-radius:16px;overflow:hidden;touch-action:manipulation;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5);-webkit-user-select:none;user-select:none}
+.falling-heart{position:absolute;font-size:32px;cursor:pointer;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#heartScore{position:absolute;top:8px;right:12px;color:#7a1f44;font-weight:700;font-size:14px;background:rgba(255,255,255,.65);padding:3px 12px;border-radius:12px;font-family:'Poppins',sans-serif;pointer-events:none}
+#heartTimer{position:absolute;top:8px;left:12px;color:#7a1f44;font-weight:700;font-size:14px;background:rgba(255,255,255,.65);padding:3px 12px;border-radius:12px;font-family:'Poppins',sans-serif;pointer-events:none}
+@keyframes pop{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.8) translateY(-24px);opacity:0}}
+
+/* Speed round */
+.speed-label{font-size:11px;color:#9b6b86;letter-spacing:.6px;font-weight:700;text-transform:uppercase;margin-bottom:8px;display:block}
+.speed-wrap{background:#fff5f8;border-radius:14px;padding:16px;margin:10px 0}
+.speed-bar{height:8px;background:#ffd6e7;border-radius:10px;overflow:hidden;margin-bottom:14px}
+.speed-bar-inner{height:100%;background:linear-gradient(90deg,#ff4d88,#ff2d77);border-radius:10px;width:100%;transition:width .1s linear}
+.speed-q{font-size:15.5px;color:#333;font-weight:600;margin-bottom:14px;line-height:1.45;text-align:left}
+.speed-opts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.speed-opt{padding:10px 16px;background:#ff4d88;color:#fff;border:none;border-radius:20px;cursor:pointer;font-family:'Poppins',sans-serif;font-weight:600;font-size:13px;touch-action:manipulation;transition:transform .1s}
+.speed-opt:active{transform:scale(.93)}
+
+/* Progress/results */
+.prog-bar{background:#ffe3ec;border-radius:10px;overflow:hidden;height:16px;margin:8px 0 16px}
+.prog-inner{height:100%;background:linear-gradient(90deg,#ff4d88,#ff2d77);border-radius:10px;transition:width 1.6s ease;width:0%}
+.result-box{background:#fff5f8;border-radius:16px;padding:16px 18px;text-align:left;margin:12px 0}
+.result-box p{margin:4px 0;font-size:14px;color:#444;line-height:1.8}
+.secret-card{background:#fff5f8;border-radius:16px;padding:18px;text-align:left;font-size:15px;color:#444;line-height:1.9;margin:12px 0}
+
+/* BG hearts */
+.float-heart{position:fixed;animation:floatUp 8s linear infinite;pointer-events:none;z-index:0}
+@keyframes floatUp{from{transform:translateY(100vh);opacity:.7}to{transform:translateY(-10vh);opacity:0}}
+</style>
+</head>
+<body>
+
+<audio id="m1" loop><source src="song1.mp3" type="audio/mpeg"></audio>
+<audio id="m2" loop><source src="song2.mp3" type="audio/mpeg"></audio>
+<audio id="m3" loop><source src="song3.mp3" type="audio/mpeg"></audio>
+
+<div id="loading">
+  <h1>From MZO 💗</h1>
+  <p style="margin-bottom:18px">Something special is waiting for you<span class="dot">.</span><span class="dot">.</span><span class="dot">.</span></p>
+  <button class="btn btn-pink" id="beginBtn" style="font-size:16px;padding:14px 28px">Tap to Begin 💗</button>
+</div>
+<div id="app"><div class="card" id="card"></div></div>
+
+<script>
+/* ── SETUP ───────────────────────────────────────────────────────── */
+const m1=document.getElementById('m1');
+const m2=document.getElementById('m2');
+const m3=document.getElementById('m3');
+function stopAll(){[m1,m2,m3].forEach(m=>{m.pause();m.currentTime=0;});}
+function play(m){stopAll();m.play().catch(()=>{});}
+const card=document.getElementById('card');
+
+// State
+let heartsCaught=0;
+let speedAnswers=[];
+let taskNotes={note1:'',photo1:'',voice1:'',voice2:'',meme:''};
+let recorders={};
+let completedCount=0;
+
+// Floating hearts
+setInterval(()=>{
+  const h=document.createElement('div');
+  h.className='float-heart';
+  h.innerText=['❤️','💕','🌸','💗'][Math.floor(Math.random()*4)];
+  h.style.cssText=`left:${Math.random()*100}vw;font-size:${14+Math.random()*12}px;animation-duration:${6+Math.random()*6}s;animation-delay:${Math.random()}s`;
+  document.body.appendChild(h);
+  setTimeout(()=>h.remove(),10000);
+},900);
+
+document.getElementById('beginBtn').onclick=()=>{
+  document.getElementById('loading').style.display='none';
+  document.getElementById('app').style.display='block';
+  play(m1);
+  showWelcome();
+};
+
+/* ── WELCOME ─────────────────────────────────────────────────────── */
+function showWelcome(){
+  card.innerHTML=`
+    <span class="kitty">🐱🤓</span>
+    <h2>Hey Puseletso ❤️</h2>
+    <p>MZO has a little something prepared for you.<br>Challenges, games, and a secret message at the end...</p>
+    <p style="font-size:13px;color:#9b6b86">No skipping. No cheating. 😌</p>
+    <button class="btn btn-pink" onclick="showChallenges()">I'm Ready 💗</button>
+  `;
+}
+
+/* ── CHALLENGES ──────────────────────────────────────────────────── */
+const tasks=[
+  {emoji:'📸',text:"Take a selfie right now and save it. No filter. No prep. Real face. 😌",type:'photo',key:'photo1'},
+  {emoji:'🎤',text:'Record a 5-second voice note saying "I miss MZO" and save it.',type:'voice',key:'voice1'},
+  {emoji:'💭',text:'Type one thing you actually like about MZO:',type:'text',key:'note1'},
+  {emoji:'😂',text:'Upload the most recent meme from your gallery right now.',type:'upload',key:'meme'},
+  {emoji:'💌',text:'Record a voice note with a 1-sentence love note for MZO:',type:'voice',key:'voice2'},
+];
+
+function showChallenges(){
+  let html=`<h2>Couple Challenges 💪</h2><p style="font-size:14px">Complete all 5 tasks to unlock the games.<br>They unlock one by one. 😌</p>`;
+  tasks.forEach((t,i)=>{
+    html+=`<div class="task ${i>0?'task-locked':''}" id="task${i}">
+      <div class="task-header">
+        <p>${t.emoji} ${t.text}</p>
+        ${t.type==='done'?`<button class="done-btn" id="dbtn${i}" onclick="completeDone(${i})">Done ✔</button>`:''}
+      </div>
+      ${t.type==='text'?`<textarea rows="2" placeholder="Type here..." id="inp_${t.key}"></textarea><div style="text-align:right;margin-top:6px"><button class="done-btn" id="dbtn${i}" onclick="completeText(${i},'${t.key}')">Done ✔</button></div>`:''}
+      ${t.type==='photo'?`
+        <div id="cam_${t.key}" style="margin-top:8px"></div>
+        <div id="preview_${t.key}" style="margin-top:8px"></div>
+        <div id="camBtns_${t.key}" style="text-align:right;margin-top:6px;display:flex;gap:8px;justify-content:flex-end">
+          <button class="done-btn" id="camStart_${t.key}" style="background:#ffe3ec;color:#ff2d77" onclick="startCamera(${i},'${t.key}')">📷 Open Camera</button>
+          <button class="done-btn" id="dbtn${i}" disabled style="opacity:.4;pointer-events:none" onclick="completeMedia(${i})">Done ✔</button>
+        </div>`:''}
+      ${t.type==='voice'?`
+        <div id="preview_${t.key}" style="margin-top:8px"></div>
+        <div style="text-align:right;margin-top:6px;display:flex;gap:8px;justify-content:flex-end">
+          <button class="done-btn" id="rec_${t.key}" style="background:#ffe3ec;color:#ff2d77" onclick="toggleRecording(${i},'${t.key}')">🎙️ Start Recording</button>
+          <button class="done-btn" id="dbtn${i}" disabled style="opacity:.4;pointer-events:none" onclick="completeMedia(${i})">Done ✔</button>
+        </div>`:''}
+      ${t.type==='upload'?`
+        <input type="file" accept="image/*" id="file_${t.key}" style="display:none" onchange="handleUpload(${i},'${t.key}')">
+        <div id="preview_${t.key}" style="margin-top:8px"></div>
+        <div style="text-align:right;margin-top:6px;display:flex;gap:8px;justify-content:flex-end">
+          <button class="done-btn" style="background:#ffe3ec;color:#ff2d77" onclick="document.getElementById('file_${t.key}').click()">🖼️ Choose from Gallery</button>
+          <button class="done-btn" id="dbtn${i}" disabled style="opacity:.4;pointer-events:none" onclick="completeMedia(${i})">Done ✔</button>
+        </div>`:''}
+    </div>`;
+  });
+  html+=`<button class="btn btn-pink task-locked" id="challengeBtn" style="margin-top:14px" onclick="showMemoryIntro()">Continue to Games ➜</button>`;
+  card.innerHTML=html;
+}
+
+function handleUpload(i,key){
+  const input=document.getElementById('file_'+key);
+  const file=input.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=(e)=>{
+    taskNotes[key]=e.target.result;
+    document.getElementById('preview_'+key).innerHTML=`<img src="${e.target.result}" style="max-width:140px;border-radius:10px;border:2px solid #ffd6e7;display:block">`;
+    const dbtn=document.getElementById('dbtn'+i);
+    dbtn.disabled=false;dbtn.style.opacity='1';dbtn.style.pointerEvents='auto';
+  };
+  reader.readAsDataURL(file);
+}
+
+let cameraStreams={};
+function startCamera(i,key){
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}}).then(stream=>{
+    cameraStreams[key]=stream;
+    const camDiv=document.getElementById('cam_'+key);
+    camDiv.innerHTML=`<video id="vid_${key}" autoplay playsinline style="width:100%;max-width:220px;border-radius:10px;border:2px solid #ffd6e7;display:block;margin:0 auto"></video>`;
+    const vid=document.getElementById('vid_'+key);
+    vid.srcObject=stream;
+    document.getElementById('camBtns_'+key).innerHTML=`<button class="done-btn" style="background:#ffe3ec;color:#ff2d77" onclick="capturePhoto(${i},'${key}')">📷 Capture</button>`;
+  }).catch(()=>{alert('Camera access is needed to take the photo 📸');});
+}
+function capturePhoto(i,key){
+  const vid=document.getElementById('vid_'+key);
+  const canvas=document.createElement('canvas');
+  canvas.width=vid.videoWidth;canvas.height=vid.videoHeight;
+  canvas.getContext('2d').drawImage(vid,0,0);
+  const dataURL=canvas.toDataURL('image/jpeg',0.9);
+  taskNotes[key]=dataURL;
+  if(cameraStreams[key]){cameraStreams[key].getTracks().forEach(t=>t.stop());delete cameraStreams[key];}
+  document.getElementById('cam_'+key).innerHTML='';
+  document.getElementById('preview_'+key).innerHTML=`<img src="${dataURL}" style="max-width:140px;border-radius:10px;border:2px solid #ffd6e7;display:block">`;
+  document.getElementById('camBtns_'+key).innerHTML=`<button class="done-btn" style="background:#ffe3ec;color:#ff2d77" onclick="retakePhoto(${i},'${key}')">🔄 Retake</button><button class="done-btn" id="dbtn${i}" onclick="completeMedia(${i})">Done ✔</button>`;
+}
+function retakePhoto(i,key){
+  document.getElementById('preview_'+key).innerHTML='';
+  startCamera(i,key);
+}
+
+function toggleRecording(i,key){
+  const btn=document.getElementById('rec_'+key);
+  if(!recorders[key]||!recorders[key].active){
+    navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+      const mr=new MediaRecorder(stream);
+      const chunks=[];
+      mr.ondataavailable=e=>chunks.push(e.data);
+      mr.onstop=()=>{
+        const blob=new Blob(chunks,{type:'audio/webm'});
+        const reader=new FileReader();
+        reader.onload=(e)=>{
+          taskNotes[key]=e.target.result;
+          document.getElementById('preview_'+key).innerHTML=`<audio controls src="${e.target.result}" style="width:100%;margin-top:4px"></audio><a href="${e.target.result}" download="MZO-${key}.webm" style="display:inline-block;margin-top:6px;font-size:12px;color:#ff2d77;font-weight:600;text-decoration:none">⬇ Download this voice note</a>`;
+          const dbtn=document.getElementById('dbtn'+i);
+          dbtn.disabled=false;dbtn.style.opacity='1';dbtn.style.pointerEvents='auto';
+        };
+        reader.readAsDataURL(blob);
+        stream.getTracks().forEach(t=>t.stop());
+      };
+      mr.start();
+      recorders[key]={mr,active:true};
+      btn.innerText='⏹ Stop Recording';
+    }).catch(()=>{alert('Microphone access is needed to record a voice note 🎙️');});
+  } else {
+    recorders[key].mr.stop();
+    recorders[key].active=false;
+    btn.innerText='🎙️ Re-record';
+  }
+}
+
+function completeMedia(i){
+  const btn=document.getElementById('dbtn'+i);
+  btn.innerText='✔ Done';btn.classList.add('done');
+  unlockNext(i);
+}
+
+function completeDone(i){
+  const btn=document.getElementById('dbtn'+i);
+  btn.innerText='✔ Done';btn.classList.add('done');
+  unlockNext(i);
+}
+function completeText(i,key){
+  const val=document.getElementById('inp_'+key).value.trim();
+  if(!val){alert('Type something first 😌');return;}
+  taskNotes[key]=val;
+  const btn=document.getElementById('dbtn'+i);
+  btn.innerText='✔ Done';btn.classList.add('done');
+  unlockNext(i);
+}
+function unlockNext(i){
+  completedCount++;
+  if(i+1<tasks.length) document.getElementById('task'+(i+1)).classList.remove('task-locked');
+  if(completedCount>=tasks.length) document.getElementById('challengeBtn').classList.remove('task-locked');
+}
+
+/* ── MEMORY MATCH ────────────────────────────────────────────────── */
+const memEmojis=['❤️','🌸','😘','🌙','💌','🎀','✨','🥹'];
+
+function showMemoryIntro(){
+  play(m2);
+  card.innerHTML=`
+    <h2>Game 1: Memory Match 🎴</h2>
+    <p>Flip the cards and match all 8 pairs.<br>How fast can you do it? 😌</p>
+    <div style="font-size:52px;margin:12px 0">🃏</div>
+    <button class="btn btn-pink" onclick="startMemory()">Play ➜</button>
+  `;
+}
+
+function startMemory(){
+  const pairs=[...memEmojis,...memEmojis].sort(()=>Math.random()-.5);
+  let flipped=[],matched=0,lock=false;
+  card.innerHTML=`
+    <h2>Match the Pairs 💗</h2>
+    <p id="memStat">Pairs matched: 0 / 8</p>
+    <div class="mem-grid" id="memGrid"></div>
+  `;
+  const grid=document.getElementById('memGrid');
+  pairs.forEach((emoji)=>{
+    const el=document.createElement('div');
+    el.className='mem-card face-down';
+    el.innerHTML=`<span>${emoji}</span>`;
+    el.dataset.emoji=emoji;
+    const flip=(e)=>{
+      e.preventDefault();
+      if(lock||el.classList.contains('flipped')||el.classList.contains('matched'))return;
+      el.classList.remove('face-down');el.classList.add('flipped');
+      flipped.push(el);
+      if(flipped.length===2){
+        lock=true;
+        const[a,b]=flipped;
+        if(a.dataset.emoji===b.dataset.emoji){
+          a.classList.add('matched');b.classList.add('matched');
+          matched++;flipped=[];lock=false;
+          document.getElementById('memStat').innerText=`Pairs matched: ${matched} / 8`;
+          if(matched===8) setTimeout(()=>{
+            card.innerHTML=`<span class="kitty">🎉</span><h2>You did it! ❤️</h2><p>All pairs matched. MZO is impressed. 😌</p><button class="btn btn-pink" onclick="showHeartsIntro()">Next Game ➜</button>`;
+          },500);
+        } else {
+          setTimeout(()=>{
+            a.classList.remove('flipped');a.classList.add('face-down');
+            b.classList.remove('flipped');b.classList.add('face-down');
+            flipped=[];lock=false;
+          },850);
+        }
+      }
+    };
+    el.ontouchstart=flip;el.onclick=flip;
+    grid.appendChild(el);
+  });
+}
+
+/* ── CATCH HEARTS ────────────────────────────────────────────────── */
+function showHeartsIntro(){
+  card.innerHTML=`
+    <h2>Game 2: Catch MZO's Hearts 💗</h2>
+    <p>Let's see how many hearts you can catch for MZO in <strong>10 seconds.</strong><br>Tap them before they fall! 🫶</p>
+    <div style="font-size:52px;margin:12px 0">❤️</div>
+    <button class="btn btn-pink" onclick="startHeartsGame()">Continue ➜</button>
+  `;
+}
+
+function startHeartsGame(){
+  heartsCaught=0;
+  card.innerHTML=`
+    <h2>Tap the hearts! ❤️</h2>
+    <div id="heartsArea">
+      <div id="heartTimer">⏱ 10s</div>
+      <div id="heartScore">❤️ 0</div>
+    </div>
+    <p style="font-size:12.5px;color:#9b6b86;margin-top:8px">Tap as fast as you can! 💨</p>
+  `;
+  const area=document.getElementById('heartsArea');
+  const timerEl=document.getElementById('heartTimer');
+  const scoreEl=document.getElementById('heartScore');
+  let timeLeft=10,alive=true;
+  const heartTypes=['❤️','💕','💗','💓','💖'];
+
+  function spawnHeart(){
+    if(!alive)return;
+    const h=document.createElement('div');
+    h.className='falling-heart';
+    h.innerText=heartTypes[Math.floor(Math.random()*heartTypes.length)];
+    const lp=5+Math.random()*80;
+    h.style.left=lp+'%';h.style.top='-40px';
+    area.appendChild(h);
+    const dur=2.2+Math.random()*1.3;
+    const start=performance.now();
+    function fall(){
+      if(!h.parentNode)return;
+      const p=(performance.now()-start)/(dur*1000);
+      if(p>=1){h.remove();return;}
+      h.style.top=(p*295-40)+'px';
+      requestAnimationFrame(fall);
+    }
+    requestAnimationFrame(fall);
+    const hit=(e)=>{
+      e.preventDefault();e.stopPropagation();
+      if(!h.parentNode)return;
+      heartsCaught++;
+      scoreEl.innerText='❤️ '+heartsCaught;
+      const sp=document.createElement('div');
+      sp.style.cssText=`position:absolute;left:${lp}%;top:${h.style.top};font-size:22px;pointer-events:none;animation:pop .5s ease forwards`;
+      sp.innerText='✨';
+      area.appendChild(sp);
+      setTimeout(()=>sp.remove(),500);
+      h.remove();
+    };
+    h.ontouchstart=hit;h.onclick=hit;
+    setTimeout(()=>{if(h.parentNode)h.remove();},dur*1000+100);
+  }
+
+  const spawnI=setInterval(spawnHeart,580);
+  const countI=setInterval(()=>{
+    timeLeft--;
+    timerEl.innerText='⏱ '+timeLeft+'s';
+    if(timeLeft<=0){
+      alive=false;
+      clearInterval(countI);clearInterval(spawnI);
+      area.querySelectorAll('.falling-heart').forEach(h=>h.remove());
+      setTimeout(()=>{
+        const msg=heartsCaught>=15?'That\'s a LOT of love for MZO 🥹💗'
+          :heartsCaught>=8?'Not bad at all. MZO appreciates it 😌❤️'
+          :'MZO thought you\'d catch more... 😭 It\'s fine. 💔';
+        card.innerHTML=`
+          <span class="kitty">🥹</span>
+          <h2>You caught ${heartsCaught} hearts! ❤️</h2>
+          <p>${msg}</p>
+          <button class="btn btn-pink" onclick="showSpeedIntro()">Last Game ➜</button>
+        `;
+      },500);
+    }
+  },1000);
+}
+
+/* ── SPEED ROUND ─────────────────────────────────────────────────── */
+const regularQs=[
+  {q:"Be honest — when I text first, what's your first reaction?",a:["Finally 😌","About time 😂"]},
+  {q:"What's more annoying — when I take long to reply or when I send too many messages?",a:["Taking long 😤","Too many texts 😂"]},
+  {q:"Who has better music taste — me or you?",a:["You do 😌","Me, obviously 😎"]},
+  {q:"Long call at night 📞 or cute good morning texts? ☀️",a:["Call at night 📞","Morning texts ☀️"]},
+];
+const wicbQs=[
+  {q:"I cook for you 🍳 or I order your favourite food? 🛵",a:["Cook for me 🍳","Order my fave 🛵"]},
+  {q:"I plan a surprise date 🎉 or you plan it and I pay? 💳",a:["You surprise me 🎉","I plan, you pay 💳"]},
+  {q:"We go out to eat 🍔🍟 or night walk & talk? 🌙",a:["Go out to eat 🍔","Night walk 🌙"]},
+  {q:"I visit you first 🚪 or you come to me? 👀",a:["You visit me 🚪","I come to you 👀"]},
+  {q:"I bring you back a gift 🎁 or I owe you a full day out? 🗓️",a:["Bring a gift 🎁","Full day out 🗓️"]},
+  {q:"First thing when I'm back — long hug 🤗 or you act unbothered? 😌",a:["Big hug pls 🤗","I'm unbothered 😌"]},
+];
+
+function showSpeedIntro(){
+  card.innerHTML=`
+    <h2>Game 3: Speed Round ⚡</h2>
+    <p>Two sections:<br>
+    ⚡ <strong>Quick Fire</strong> — general questions<br>
+    🏠 <strong>When I Come Back</strong> — pick one<br><br>
+    10 seconds each. No overthinking. 😌</p>
+    <div style="font-size:48px;margin:10px 0">⚡</div>
+    <button class="btn btn-pink" onclick="startSpeedRound()">Let's Go ➜</button>
+  `;
+}
+
+function startSpeedRound(){
+  const allItems=[
+    ...regularQs.map((q,i)=>({...q,section:'⚡ Quick Fire',num:i+1,total:regularQs.length})),
+    {divider:true},
+    ...wicbQs.map((q,i)=>({...q,section:'🏠 When I Come Back',num:i+1,total:wicbQs.length})),
+  ];
+  speedAnswers=[];
+  let idx=0;
+
+  function next(){
+    if(idx>=allItems.length){showResultsIntro();return;}
+    const item=allItems[idx];
+
+    if(item.divider){
+      idx++;
+      card.innerHTML=`
+        <div style="text-align:center;padding:8px 0">
+          <div style="font-size:52px;margin:10px 0">🏠</div>
+          <h2>When I Come Back...</h2>
+          <p>Same rules. 10 seconds each.<br>Pick what you actually want. 😌</p>
+          <button class="btn btn-pink" style="margin-top:14px" id="divBtn">Ready ➜</button>
+        </div>
+      `;
+      document.getElementById('divBtn').onclick=next;
+      return;
+    }
+
+    let timeLeft=10;
+    card.innerHTML=`
+      <span class="speed-label">${item.section} · Q ${item.num} of ${item.total}</span>
+      <div class="speed-wrap">
+        <div class="speed-bar"><div class="speed-bar-inner" id="sBar"></div></div>
+        <p class="speed-q">${item.q}</p>
+        <div class="speed-opts" id="sOpts"></div>
+      </div>
+    `;
+    const bar=document.getElementById('sBar');
+    const opts=document.getElementById('sOpts');
+
+    item.a.forEach((a)=>{
+      const btn=document.createElement('button');
+      btn.className='speed-opt';
+      btn.innerText=a;
+      btn.onclick=()=>{
+        clearInterval(t);
+        speedAnswers.push({s:item.section,q:item.q,a:a});
+        idx++;next();
+      };
+      opts.appendChild(btn);
+    });
+
+    const t=setInterval(()=>{
+      timeLeft-=0.1;
+      if(bar) bar.style.width=(timeLeft/10*100)+'%';
+      if(timeLeft<=0){
+        clearInterval(t);
+        speedAnswers.push({s:item.section,q:item.q,a:'⏰ Ran out of time'});
+        idx++;next();
+      }
+    },100);
+  }
+
+  next();
+}
+
+/* ── RESULTS ANALYSIS ────────────────────────────────────────────── */
+function showResultsIntro(){
+  play(m3);
+  const steps=[
+    'Checking Challenges Completed...',
+    'Checking Hearts Caught...',
+    'Checking Speed Round Answers...',
+    'Checking Shinobu Compatibility...',
+  ];
+  card.innerHTML=`
+    <h2>❤️ Relationship Analysis Complete ❤️</h2>
+    <div id="checkList" style="text-align:left;background:#fff5f8;border-radius:14px;padding:14px 18px;margin:12px 0;font-size:14px;color:#444;line-height:2.2"></div>
+    <div id="barWrap" style="display:none;margin-top:6px">
+      <p style="font-size:13px;color:#9b6b86;margin-bottom:6px">Calculating Feelings...</p>
+      <div class="prog-bar"><div class="prog-inner" id="pBar"></div></div>
+    </div>
+    <div id="rBlock" style="opacity:0;transition:opacity .7s"></div>
+  `;
+  const list=document.getElementById('checkList');
+  steps.forEach((s,i)=>{
+    setTimeout(()=>{
+      const row=document.createElement('p');
+      row.style.margin='0';
+      row.innerHTML=`<span id="ck${i}">⏳</span> ${s}`;
+      list.appendChild(row);
+      setTimeout(()=>{
+        const ck=document.getElementById('ck'+i);
+        if(ck) ck.innerText='✔';
+      },380);
+    },i*620);
+  });
+  const delay=steps.length*620+300;
+  setTimeout(()=>{
+    document.getElementById('barWrap').style.display='block';
+    setTimeout(()=>{document.getElementById('pBar').style.width='100%';},80);
+  },delay);
+  setTimeout(showResults,delay+1800);
+}
+
+function showResults(){
+  const rb=document.getElementById('rBlock');
+  rb.innerHTML=`
+    <h2 style="margin-top:10px">RESULTS 💗</h2>
+    <p style="font-size:13px;color:#7a1f44;margin:0">Puseletso has captured:</p>
+    <p style="font-size:44px;font-weight:700;color:#ff2d77;margin:6px 0">99%</p>
+    <p style="font-size:13px;color:#9b6b86;margin-bottom:14px">of MZO's heart ❤️</p>
+    <div class="result-box">
+      <p>✔ Completed all 5 challenges ❤️</p>
+      <p>✔ Caught ${heartsCaught} hearts for MZO 💗</p>
+      <p>✔ Survived the Speed Round ⚡</p>
+      <p>✔ Passed the Shinobu Test 🤭</p>
+      <p>✔ Too cute to function 😭❤️</p>
+    </div>
+    <p style="font-weight:700;color:#ff2d77;margin:16px 0 4px">🏆 Reward Unlocked</p>
+    <p style="color:#ff4d88;font-weight:700;font-size:16px;margin-bottom:4px">Official Shinobu Status ❤️</p>
+    <p style="font-size:13px;color:#9b6b86;margin-bottom:6px">📸 Screenshot this and send it to your new man 👅😂</p>
+    <p style="font-size:12.5px;color:#ff2d77;font-weight:600;margin-bottom:16px">⬇ Download all 3 below, then send them to MZO on WhatsApp yourself</p>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn btn-light" onclick="downloadPDF()">📄 Download PDF (3 pages)</button>
+      <button class="btn btn-light" onclick="downloadVoiceNote('voice1')">🎤 Download Voice Note 1</button>
+      <button class="btn btn-light" onclick="downloadVoiceNote('voice2')">💌 Download Voice Note 2</button>
+    </div>
+    <button class="btn btn-pink" onclick="showSecretMessage()" style="display:block;width:90%;margin:16px auto 0">💌 View Secret Message</button>
+  `;
+  rb.style.opacity='1';
+}
+
+/* ── PDF ─────────────────────────────────────────────────────────── */
+function buildPDFDoc(){
+  const { jsPDF }=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const W=210,H=297,pink=[255,45,119],lightPink=[255,235,245],dark=[80,20,50],white=[255,255,255];
+
+  function pageBG(){
+    doc.setFillColor(255,248,252);
+    doc.rect(0,0,W,H,'F');
+  }
+  function pageHeader(subtitle){
+    doc.setFillColor(...pink);
+    doc.rect(0,0,W,40,'F');
+    doc.setTextColor(...white);
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(20);
+    doc.text('RELATIONSHIP ANALYSIS REPORT',W/2,16,{align:'center'});
+    doc.setFontSize(12);
+    doc.setFont('helvetica','normal');
+    doc.text(subtitle,W/2,26,{align:'center'});
+    doc.setFontSize(9);
+    doc.text(new Date().toLocaleDateString('en-ZA',{year:'numeric',month:'long',day:'numeric'}),W/2,34,{align:'center'});
+  }
+
+  /* PAGE 1 — MEME */
+  pageBG();
+  pageHeader('Page 1 · The Meme 😂');
+  let y=55;
+  doc.setFillColor(...lightPink);
+  doc.roundedRect(14,y,182,210,5,5,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...pink);
+  doc.text('Her Latest Meme 😂',W/2,y+14,{align:'center'});
+  if(taskNotes.meme){
+    const imgFormat=taskNotes.meme.indexOf('image/png')>-1?'PNG':'JPEG';
+    try{
+      doc.addImage(taskNotes.meme,imgFormat,32,y+22,146,180,undefined,'FAST');
+    }catch(e){
+      doc.setFont('helvetica','italic');doc.setFontSize(10);doc.setTextColor(...dark);
+      doc.text('(meme could not be embedded)',W/2,y+100,{align:'center'});
+    }
+  } else {
+    doc.setFont('helvetica','italic');doc.setFontSize(10);doc.setTextColor(...dark);
+    doc.text('No meme uploaded',W/2,y+100,{align:'center'});
+  }
+
+  /* PAGE 2 — RESULTS */
+  doc.addPage();
+  pageBG();
+  pageHeader('Page 2 · Results 💗');
+  y=50;
+
+  doc.setFillColor(...lightPink);
+  doc.roundedRect(14,y,182,30,5,5,'F');
+  doc.setTextColor(...pink);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(26);
+  doc.text('99%',W/2,y+17,{align:'center'});
+  doc.setFontSize(10);
+  doc.setTextColor(...dark);
+  doc.setFont('helvetica','normal');
+  doc.text("of MZO's Heart Captured",W/2,y+26,{align:'center'});
+  y+=38;
+
+  doc.setFillColor(...lightPink);
+  doc.roundedRect(14,y,182,66,5,5,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...pink);
+  doc.text('RESULTS',24,y+10);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...dark);
+  [
+    `✔  Completed all 5 challenges`,
+    `✔  Caught ${heartsCaught} hearts for MZO`,
+    `✔  Survived the Speed Round`,
+    `✔  Passed the Shinobu Test`,
+    `✔  Too cute to function`,
+  ].forEach((r,i)=>doc.text(r,24,y+20+i*9));
+  y+=74;
+
+  doc.setFillColor(...lightPink);
+  doc.roundedRect(14,y,182,32,5,5,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(...pink);
+  doc.text('What she likes about MZO:',24,y+10);
+  doc.setFont('helvetica','italic');doc.setTextColor(...dark);doc.setFontSize(9);
+  const nl=doc.splitTextToSize(`"${taskNotes.note1||'...'}"`,168);
+  doc.text(nl,24,y+20);
+  y+=40;
+
+  doc.setFillColor(...lightPink);
+  doc.roundedRect(14,y,182,32,5,5,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(...pink);
+  doc.text('Her love note to MZO:',24,y+10);
+  doc.setFont('helvetica','italic');doc.setTextColor(...dark);doc.setFontSize(9);
+  doc.text(taskNotes.voice2 ? '🎙️ Voice note recorded for MZO ❤️' : 'Not recorded',24,y+20);
+  y+=40;
+
+  const allA=[...speedAnswers];
+  const boxH=allA.length*9+22;
+  doc.setFillColor(...lightPink);
+  doc.roundedRect(14,y,182,boxH,5,5,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(...pink);
+  doc.text('Speed Round Answers:',24,y+10);
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...dark);
+  let ay=y+20;
+  let lastSection='';
+  allA.forEach((ans)=>{
+    if(ans.s!==lastSection){
+      doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...pink);
+      doc.text(ans.s,24,ay);ay+=6;
+      doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...dark);
+      lastSection=ans.s;
+    }
+    const short=ans.q.replace('When I come back... ','').replace('When I come back...','');
+    doc.text(`  ${short.substring(0,60)} → ${ans.a}`,24,ay);
+    ay+=9;
+  });
+  y+=boxH+8;
+
+  doc.setFillColor(...pink);
+  doc.roundedRect(14,y,182,20,5,5,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...white);
+  doc.text('🏆  Official Shinobu Status Unlocked ❤️',W/2,y+13,{align:'center'});
+  y+=28;
+
+  doc.setFont('helvetica','italic');doc.setFontSize(8.5);doc.setTextColor(180,100,140);
+  doc.text('📸 Screenshot this and send it to your new man 👅😂',W/2,y,{align:'center'});
+
+  /* PAGE 3 — SELFIE */
+  doc.addPage();
+  pageBG();
+  pageHeader('Page 3 · Her Selfie 📸');
+  y=55;
+  doc.setFillColor(...lightPink);
+  doc.roundedRect(14,y,182,210,5,5,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...pink);
+  doc.text('Her Selfie 📸',W/2,y+14,{align:'center'});
+  if(taskNotes.photo1){
+    const imgFormat=taskNotes.photo1.indexOf('image/png')>-1?'PNG':'JPEG';
+    try{
+      doc.addImage(taskNotes.photo1,imgFormat,32,y+22,146,180,undefined,'FAST');
+    }catch(e){
+      doc.setFont('helvetica','italic');doc.setFontSize(10);doc.setTextColor(...dark);
+      doc.text('(photo could not be embedded)',W/2,y+100,{align:'center'});
+    }
+  } else {
+    doc.setFont('helvetica','italic');doc.setFontSize(10);doc.setTextColor(...dark);
+    doc.text('No selfie captured',W/2,y+100,{align:'center'});
+  }
+
+  return doc;
+}
+
+function downloadPDF(){
+  buildPDFDoc().save('Puse-x-MZO-Results.pdf');
+}
+
+/* ── DOWNLOAD HELPERS ────────────────────────────────────────────── */
+function downloadVoiceNote(key){
+  if(!taskNotes[key]){alert('No voice note recorded for this one yet 😅');return;}
+  const a=document.createElement('a');
+  a.href=taskNotes[key];a.download=`MZO-${key}.webm`;
+  document.body.appendChild(a);a.click();a.remove();
+}
+
+/* ── SECRET MESSAGE ──────────────────────────────────────────────── */
+function showSecretMessage(){
+  card.innerHTML=`
+    <span class="kitty">🐱🤓</span>
+    <h2>YAYYYYY ❤️🎉</h2>
+    <div class="secret-card">
+      Miss Moepya ❤️<br><br>
+      I don't really know how to put everything into perfect words, but I'll try.<br><br>
+      You've become one of the most important parts of my days, even in the small things we share. It's crazy how someone can feel so close even with distance between them.<br><br>
+      I won't promise a perfect story, but I will promise effort, honesty, and always choosing you in the moments it matters.<br><br>
+      Thank you for being patient with me, and for being you.<br><br>
+      — MZO 🫶
+    </div>
+  `;
+}
+</script>
+</body>
+</html>
